@@ -1,6 +1,6 @@
 # Diaphora-ng for IDA Free/Pro
 
-[Diaphora](https://github.com/joxeankoret/diaphora), the program diffing tool by Joxean Koret, ported to the IDA C++ SDK for IDA Free/Pro 9.4+, **plus the pseudo-code diffs that IDA Free cannot have otherwise**:
+[Diaphora](https://github.com/joxeankoret/diaphora), the program diffing tool by Joxean Koret, ported to the IDA C++ SDK for IDA Free/Pro 9.5+, **plus the pseudo-code diffs that IDA Free cannot have otherwise**:
 
 - **Claude diff pseudo-code:** [Claude-Rays Decompiler for IDA Free/Pro](https://github.com/Claude-Rays/claude-rays-decompiler-idafree) decompiles both versions of a match in a single query, aligned so that only the real changes stand out, lists the changes and assesses whether the patch fixes a security bug.
 - **GhidraDec diff pseudo-code:** [GhidraDec](https://github.com/Claude-Rays/ghidradec-idafree) decompiles both versions with Ghidra's decompiler, locally and for free, and aligns them with the locals named the same on both sides.
@@ -11,13 +11,13 @@ Everything else is [diaphora-idafree](https://github.com/Claude-Rays/diaphora-id
 
 ![GhidraDec and Claude diff pseudo-code of a patched function of urlmon.dll](screenshots/claude-ghidradec-diff-pseudo-code.gif)
 
-> **Note:** So far the plugin has only been tested on Windows, with IDA Free 9.4 and x64 PE binaries. It is a native plugin built with the current SDK, so it should work in IDA Pro too.
+> **Note:** So far the plugin has only been tested on Windows, with IDA Free 9.4 and 9.5, and x64 PE binaries. It is a native plugin built with the current SDK, so it should work in IDA Pro too.
 
 > **Why pseudo-code diffs need help in IDA Free:** IDA Free's cloud decompiler gives plugins no access to the decompiler API, so Diaphora can only export and diff assembly there. The two diffs of Diaphora-ng get the pseudo-code from other plugins instead, when you open a match, without exporting anything in advance. IDA Pro with a local Hex-Rays decompiler has not been tested.
 
 ## Requirements
 
-- IDA Free/Pro 9.4+ on Windows.
+- IDA Free/Pro 9.5+ on Windows.
 - For *GhidraDec diff pseudo-code*: [GhidraDec](https://github.com/Claude-Rays/ghidradec-idafree) (`ghidradec.dll`, API version 3) in the IDA plugins folder, and the Ghidra installation it needs. The binary of the other version must still be on disk (see below).
 - For *Claude diff pseudo-code*: [Claude-Rays Decompiler for IDA Free/Pro](https://github.com/Claude-Rays/claude-rays-decompiler-idafree) (`clauderays-decompiler.dll`, API version 1) in the IDA plugins folder, with the [Claude Code](https://claude.com/claude-code) CLI installed and logged in.
 
@@ -43,7 +43,7 @@ SQLite: by default the plugin links against `winsqlite3.dll`, which ships with W
 
 ## Install
 
-Copy `diaphora-ng.dll` (and, for the pseudo-code diffs, `ghidradec.dll` and `clauderays-decompiler.dll`) to the `plugins` folder of your IDA installation (e.g. `C:\Program Files\IDA Free 9.4\plugins\`, needs admin) or to `%APPDATA%\Hex-Rays\IDA Pro\plugins\`.
+Copy `diaphora-ng.dll` (and, for the pseudo-code diffs, `ghidradec.dll` and `clauderays-decompiler.dll`) to the `plugins` folder of your IDA installation (e.g. `C:\Program Files\IDA Free 9.5\plugins\`, needs admin) or to `%APPDATA%\Hex-Rays\IDA Pro\plugins\`.
 
 Diaphora-ng can be installed next to diaphora-idafree: it has its own DLL, plugin name (*Edit > Plugins > Diaphora-ng*), top-level menu (**Diaphora-ng**), action names and log prefix. Both register `F3` (*Show results*) and `Ctrl+Alt+I` (*Import selected*), so with both installed IDA reports the conflict and only one plugin gets each shortcut; and their result choosers have the same titles, so do not open results in both at the same time.
 

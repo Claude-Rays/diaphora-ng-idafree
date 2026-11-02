@@ -18,7 +18,7 @@
 // Diaphora-ng - shared definitions
 //
 // Port of joxeankoret/diaphora (IDAPython) to the IDA C++ SDK (IDA Free/Pro
-// 9.4+), plus pseudo-code diffs made by Claude-Rays Decompiler and GhidraDec.
+// 9.5+), plus pseudo-code diffs made by Claude-Rays Decompiler and GhidraDec.
 #pragma once
 
 // allow the C runtime file/string helpers we use
