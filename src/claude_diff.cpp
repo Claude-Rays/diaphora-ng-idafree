@@ -27,28 +27,41 @@ namespace dph
 static const int CLAUDERAYS_API_VERSION = 1;
 
 //------------------------------------------------------------------------------
-bool claude_diff_available(std::string *why)
+static bool plugin_diff_available(bool agy, std::string *why)
 {
-  int v = clauderays_link_version();
+  const char *plugin = agy ? "agyrays-decompiler" : "clauderays-decompiler";
+  const char *title = agy ? "Agy-Rays Decompiler for IDA Free/Pro" : "Claude-Rays Decompiler for IDA Free/Pro";
+  int (*ver_fn)() = agy ? agyrays_link_version : clauderays_link_version;
+  int v = ver_fn();
   if ( v < 0 )
   {
     // not loaded yet (or not installed)
-    load_plugin("clauderays-decompiler");
-    v = clauderays_link_version();
+    load_plugin(plugin);
+    v = ver_fn();
   }
   if ( v < 0 )
   {
-    *why = "Claude-Rays Decompiler for IDA Free/Pro (clauderays-decompiler.dll) is not installed: copy it to the IDA plugins folder.";
+    *why = strfmt("%s (%s.dll) is not installed: copy it to the IDA plugins folder.", title, plugin);
     return false;
   }
   if ( v != CLAUDERAYS_API_VERSION )
   {
     *why = v == 0
-         ? "the installed Claude-Rays Decompiler for IDA Free/Pro is too old: it has no API for Diaphora-ng. Install a newer clauderays-decompiler.dll."
-         : strfmt("the installed Claude-Rays Decompiler for IDA Free/Pro has the API version %d, Diaphora-ng needs %d.", v, CLAUDERAYS_API_VERSION);
+         ? strfmt("the installed %s is too old: it has no API for Diaphora-ng. Install a newer %s.dll.", title, plugin)
+         : strfmt("the installed %s has the API version %d, Diaphora-ng needs %d.", title, v, CLAUDERAYS_API_VERSION);
     return false;
   }
   return true;
+}
+
+bool claude_diff_available(std::string *why)
+{
+  return plugin_diff_available(false, why);
+}
+
+bool agy_diff_available(std::string *why)
+{
+  return plugin_diff_available(true, why);
 }
 
 static std::string hex_str(uint64 v)
@@ -262,33 +275,35 @@ static void decode_side(const json_t *j, claude_side_t *out)
       out->uncertain.push_back({ jstr(&x, "address"), jstr(&x, "reason") });
 }
 
-bool claude_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
-                 claude_diff_t *out, std::string *err)
+static bool run_plugin_diff(bool agy, bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
+                            claude_diff_t *out, std::string *err)
 {
-  if ( !claude_diff_available(err) )
+  const char *title = agy ? "Agy-Rays Decompiler" : "Claude-Rays Decompiler";
+  if ( !plugin_diff_available(agy, err) )
     return false;
   std::string req;
   *out = claude_diff_t();
   if ( !build_request(bd, item, a_is_new, force, &req, &out->notes, err) )
     return false;
-  debug_log("Claude diff request: %s", req.c_str());
+  debug_log("%s diff request: %s", title, req.c_str());
   std::string resp;
-  if ( !clauderays_link_diff(req, &resp) )
+  bool ok = agy ? agyrays_link_diff(req, &resp) : clauderays_link_diff(req, &resp);
+  if ( !ok )
   {
-    *err = "the call to Claude-Rays Decompiler failed.";
+    *err = strfmt("the call to %s failed.", title);
     return false;
   }
   json_t j;
   if ( !json_parse(resp, &j) || j.type != json_t::JOBJECT )
   {
-    *err = "the response of Claude-Rays Decompiler is not valid JSON.";
+    *err = strfmt("the response of %s is not valid JSON.", title);
     return false;
   }
   if ( !jbool(&j, "ok") )
   {
     *err = jstr(&j, "error");
     if ( err->empty() )
-      *err = "Claude-Rays Decompiler gave no answer.";
+      *err = strfmt("%s gave no answer.", title);
     return false;
   }
   decode_side(jget(&j, "old"), &out->old_side);
@@ -320,9 +335,22 @@ bool claude_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool 
   const json_t *u = jget(&j, "usage");
   out->input_tokens = int64(jnum(u, "input_tokens"));
   out->output_tokens = int64(jnum(u, "output_tokens"));
+  out->thinking_tokens = int64(jnum(u, "thinking_tokens"));
   out->cost_usd = jnum(u, "cost_usd");
   out->cached = jbool(&j, "cached");
   return true;
+}
+
+bool claude_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
+                 claude_diff_t *out, std::string *err)
+{
+  return run_plugin_diff(false, bd, item, a_is_new, force, out, err);
+}
+
+bool agy_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
+              claude_diff_t *out, std::string *err)
+{
+  return run_plugin_diff(true, bd, item, a_is_new, force, out, err);
 }
 
 } // namespace dph

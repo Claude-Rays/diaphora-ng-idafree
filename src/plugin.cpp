@@ -97,7 +97,7 @@ struct plugin_ctx_t : public plugmod_t, public event_listener_t
 
     msg("Diaphora-ng for IDA Free/Pro %s by ClaudeMonkey (Claude-Rays/diaphora-ng-idafree)\n"
         "C++ port of Diaphora %s by Joxean Koret (joxeankoret/diaphora), "
-        "plus the Claude-Rays Decompiler and GhidraDec pseudo-code diffs.\n",
+        "plus the Claude-Rays Decompiler, Agy-Rays Decompiler and GhidraDec pseudo-code diffs.\n",
         DIAPHORA_NG_VERSION, DIAPHORA_BASE_VERSION);
 
     // batch modes: export (DIAPHORA_AUTO) and diff (DIAPHORA_AUTO_DIFF), run
@@ -218,8 +218,8 @@ plugin_t PLUGIN =
   dph::init,                                      // initialize
   nullptr,                                        // terminate (PLUGIN_MULTI)
   nullptr,                                        // invoke (PLUGIN_MULTI)
-  "Diaphora-ng for IDA Free/Pro: C++ port of Diaphora by Joxean Koret + Claude-Rays Decompiler + GhidraDec",  // comment
-  "Export, diff, and import results between binaries; Claude diff pseudo-code with Claude-Rays Decompiler; GhidraDec diff pseudo-code",  // help
+  "Diaphora-ng for IDA Free/Pro: C++ port of Diaphora by Joxean Koret + Claude-Rays / Agy-Rays Decompiler + GhidraDec",  // comment
+  "Export, diff, and import results between binaries; Claude, Antigravity and GhidraDec diff pseudo-code",  // help
   "Diaphora-ng",                                  // the preferred short name
   "",                                             // the preferred hotkey
 };

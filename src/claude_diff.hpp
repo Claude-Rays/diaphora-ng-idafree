@@ -66,6 +66,7 @@ struct claude_diff_t
   std::string date;
   int64 input_tokens = 0;
   int64 output_tokens = 0;
+  int64 thinking_tokens = 0;
   double cost_usd = 0;
   bool cached = false;
 };
@@ -79,5 +80,11 @@ bool claude_diff_available(std::string *why);
 // failure or when cancelled.
 bool claude_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
                  claude_diff_t *out, std::string *err);
+
+// The same through Agy-Rays Decompiler (agyrays-decompiler.dll, Antigravity CLI):
+// returns old, new and changes (without the security assessment).
+bool agy_diff_available(std::string *why);
+bool agy_diff(bindiff_t &bd, const chooser_item_t &item, bool a_is_new, bool force,
+              claude_diff_t *out, std::string *err);
 
 } // namespace dph

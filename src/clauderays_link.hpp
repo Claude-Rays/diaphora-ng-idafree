@@ -15,7 +15,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Diaphora-ng - link to the C API of Claude-Rays Decompiler (clauderays-decompiler.dll)
+// Diaphora-ng - link to the C API of Claude-Rays Decompiler
+// (clauderays-decompiler.dll) and Agy-Rays Decompiler (agyrays-decompiler.dll)
 //
 // The API is found at run time with GetProcAddress, so there is no link time
 // dependency. Kept free of IDA headers so <windows.h> never meets the SDK in
@@ -32,5 +33,9 @@ int clauderays_link_version();
 
 // clauderays_diff_functions(): false if the API is missing
 bool clauderays_link_diff(const std::string &request_json, std::string *response_json);
+
+// the same for agyrays-decompiler.dll (Agy-Rays Decompiler, Antigravity CLI)
+int agyrays_link_version();
+bool agyrays_link_diff(const std::string &request_json, std::string *response_json);
 
 } // namespace dph

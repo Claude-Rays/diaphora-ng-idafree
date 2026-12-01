@@ -800,11 +800,11 @@ static bool claude_orientation(bindiff_t &bd, const chooser_item_t &item, bool a
   if ( g_claude_a_is_new < 0 || ask_again )
   {
     int r = ask_yn(g_claude_a_is_new == 0 ? ASKBTN_NO : ASKBTN_YES,
-                   "Claude / GhidraDec diff pseudo-code\n\n"
+                   "Claude / Antigravity / GhidraDec diff pseudo-code\n\n"
                    "Is the open database the NEW version (after the patch)?\n\n"
                    "Yes: the open database (%s) is NEW and the other one (%s) is OLD.\n"
                    "No: the open database is OLD and the other one is NEW.\n\n"
-                   "The answer is kept for these results (Set the new version for Claude/GhidraDec... changes it).",
+                   "The answer is kept for these results (Set the new version for Claude/Antigravity/GhidraDec... changes it).",
                    item.name1.c_str(), basename_any(bd.last_diff_db).c_str());
     if ( r == ASKBTN_CANCEL )
       return false;
@@ -901,19 +901,22 @@ static std::string address_list(const std::vector<std::string> &v)
   return out.empty() ? "-" : out;
 }
 
-static void show_claude_pseudo_diff(bindiff_t &bd, const chooser_item_t &item, bool html, bool force)
+static void show_claude_pseudo_diff(bindiff_t &bd, const chooser_item_t &item, bool html, bool force, bool agy = false)
 {
+  const char *label = agy ? "Antigravity diff pseudo-code" : "Claude diff pseudo-code";
   bool a_is_new = false;
   if ( !claude_orientation(bd, item, false, &a_is_new) )
     return;
   claude_diff_t d;
   std::string err;
-  if ( !claude_diff(bd, item, a_is_new, force, &d, &err) )
+  bool ok = agy ? agy_diff(bd, item, a_is_new, force, &d, &err)
+                : claude_diff(bd, item, a_is_new, force, &d, &err);
+  if ( !ok )
   {
     if ( err != "cancelled" )
-      warning("Claude diff pseudo-code: %s", err.c_str());
+      warning("%s: %s", label, err.c_str());
     else
-      log("Claude diff cancelled.");
+      log("%s diff cancelled.", agy ? "Antigravity" : "Claude");
     return;
   }
 
@@ -934,24 +937,43 @@ static void show_claude_pseudo_diff(bindiff_t &bd, const chooser_item_t &item, b
     model += " -> " + d.model_id;
   if ( !d.effort.empty() )
     model += ", effort " + d.effort;
-  note(SCOLOR_AUTOCMT, strfmt("Claude diff pseudo-code: OLD = %s (%s), NEW = %s (%s)",
+  note(SCOLOR_AUTOCMT, strfmt("%s: OLD = %s (%s), NEW = %s (%s)", label,
                               name_old.c_str(), a_is_new ? "other database" : "open database",
                               name_new.c_str(), a_is_new ? "open database" : "other database"));
   note(SCOLOR_AUTOCMT, "The diff ignores the source line numbers of the WIL diagnostics (Return_Hr, Log_Hr...): "
                        "they move whenever the source file changes.");
-  note(SCOLOR_AUTOCMT, strfmt("Claude-Rays Decompiler: C reconstructed by Claude (%s, %s) from the two disassemblies%s. "
-                              "Plausible, not proven: check it against the listings.",
-                              model.c_str(), d.date.c_str(), d.cached ? ", from the cache" : ""));
-  if ( d.input_tokens > 0 || d.output_tokens > 0 )
-    note(SCOLOR_AUTOCMT, strfmt("Usage: %lld input / %lld output tokens, $%.4f at API prices "
-                                "(on a subscription it counts against the plan usage).",
-                                (long long)d.input_tokens, (long long)d.output_tokens, d.cost_usd));
-  note(SCOLOR_MACRO, strfmt("ASSESSMENT (a hypothesis): security relevant: %s, class: %s, confidence: %s",
-                            d.security_relevant.c_str(), d.fix_class.c_str(), d.confidence.c_str()));
-  if ( !d.reasoning.empty() )
-    note(SCOLOR_MACRO, "  " + d.reasoning);
-  for ( const auto &f : d.follow_up )
-    note(SCOLOR_MACRO, "  Follow up: " + f);
+  if ( agy )
+  {
+    note(SCOLOR_AUTOCMT, strfmt("Agy-Rays Decompiler: C reconstructed by %s (%s) from the two disassemblies%s. "
+                                "Plausible, not proven: check it against the listings.",
+                                model.c_str(), d.date.c_str(), d.cached ? ", from the cache" : ""));
+    if ( d.input_tokens > 0 || d.output_tokens > 0 )
+    {
+      std::string think = d.thinking_tokens > 0 ? strfmt(" (%lld thinking)", (long long)d.thinking_tokens)
+                                                : std::string();
+      note(SCOLOR_AUTOCMT, strfmt("Usage: %lld input / %lld output tokens%s, counted against your Antigravity plan quota.",
+                                  (long long)d.input_tokens, (long long)d.output_tokens, think.c_str()));
+    }
+  }
+  else
+  {
+    note(SCOLOR_AUTOCMT, strfmt("Claude-Rays Decompiler: C reconstructed by Claude (%s, %s) from the two disassemblies%s. "
+                                "Plausible, not proven: check it against the listings.",
+                                model.c_str(), d.date.c_str(), d.cached ? ", from the cache" : ""));
+    if ( d.input_tokens > 0 || d.output_tokens > 0 )
+      note(SCOLOR_AUTOCMT, strfmt("Usage: %lld input / %lld output tokens, $%.4f at API prices "
+                                  "(on a subscription it counts against the plan usage).",
+                                  (long long)d.input_tokens, (long long)d.output_tokens, d.cost_usd));
+    if ( !d.security_relevant.empty() )
+    {
+      note(SCOLOR_MACRO, strfmt("ASSESSMENT (a hypothesis): security relevant: %s, class: %s, confidence: %s",
+                                d.security_relevant.c_str(), d.fix_class.c_str(), d.confidence.c_str()));
+      if ( !d.reasoning.empty() )
+        note(SCOLOR_MACRO, "  " + d.reasoning);
+      for ( const auto &f : d.follow_up )
+        note(SCOLOR_MACRO, "  Follow up: " + f);
+    }
+  }
   if ( d.changes.empty() )
     note(SCOLOR_AUTOCMT, "CHANGES: none reported.");
   else
@@ -986,7 +1008,7 @@ static void show_claude_pseudo_diff(bindiff_t &bd, const chooser_item_t &item, b
   std::vector<view_line_t> body = html ? side_by_side_view(old_code, new_code, color_c, normalize_wil)
                                        : unified_view(old_code, new_code, normalize_wil);
   lines.insert(lines.end(), body.begin(), body.end());
-  std::string title = strfmt("Claude diff pseudo-code %s - %s", name_old.c_str(), name_new.c_str());
+  std::string title = strfmt("%s %s - %s", label, name_old.c_str(), name_new.c_str());
   if ( !html )
     title = "Patch: " + title;
   show_text_view(title, lines);
@@ -1685,6 +1707,9 @@ enum chooser_cmd_t
   CMD_CLAUDE_DIFF_C,
   CMD_CLAUDE_DIFF_C_PATCH,
   CMD_CLAUDE_REGENERATE,
+  CMD_AGY_DIFF_C,
+  CMD_AGY_DIFF_C_PATCH,
+  CMD_AGY_REGENERATE,
   CMD_CLAUDE_ORIENTATION,
   CMD_GHIDRA_DIFF_C,
   CMD_GHIDRA_DIFF_C_PATCH,
@@ -1715,12 +1740,15 @@ static const cmd_def_t match_cmds[] =
   { CMD_DIFF_C_PATCH,         "Diaphora-ng:ShowPseudo-codePatch", "Show pseudo-code patch",               nullptr },
   { CMD_CALLGRAPH,            "Diaphora-ng:ShowCallGraph",       "Show callers and callees graph",        nullptr },
   { CMD_SEPARATOR,            nullptr,                        nullptr,                                 nullptr },
-  { CMD_CLAUDE_DIFF_C,        "Diaphora-ng:ClaudeDiffPseudo-code", "Claude diff pseudo-code",             nullptr },
-  { CMD_CLAUDE_DIFF_C_PATCH,  "Diaphora-ng:ClaudePseudo-codePatch", "Claude pseudo-code patch",           nullptr },
-  { CMD_CLAUDE_REGENERATE,    "Diaphora-ng:ClaudeRegenerate",    "Regenerate Claude diff",                nullptr },
-  { CMD_GHIDRA_DIFF_C,        "Diaphora-ng:GhidraDecDiffPseudo-code", "GhidraDec diff pseudo-code",     nullptr },
-  { CMD_GHIDRA_DIFF_C_PATCH,  "Diaphora-ng:GhidraDecPseudo-codePatch", "GhidraDec pseudo-code patch",   nullptr },
-  { CMD_CLAUDE_ORIENTATION,   "Diaphora-ng:ClaudeOrientation",   "Set the new version for Claude/GhidraDec...", nullptr },
+  { CMD_CLAUDE_DIFF_C,        "Diaphora-ng:ClaudeDiffPseudo-code",      "Claude diff pseudo-code",                         nullptr },
+  { CMD_CLAUDE_DIFF_C_PATCH,  "Diaphora-ng:ClaudePseudo-codePatch",     "Claude pseudo-code patch",                        nullptr },
+  { CMD_CLAUDE_REGENERATE,    "Diaphora-ng:ClaudeRegenerate",           "Regenerate Claude diff",                          nullptr },
+  { CMD_AGY_DIFF_C,           "Diaphora-ng:AntigravityDiffPseudo-code", "Antigravity diff pseudo-code",                    nullptr },
+  { CMD_AGY_DIFF_C_PATCH,     "Diaphora-ng:AntigravityPseudo-codePatch","Antigravity pseudo-code patch",                   nullptr },
+  { CMD_AGY_REGENERATE,       "Diaphora-ng:AntigravityRegenerate",      "Regenerate Antigravity diff",                     nullptr },
+  { CMD_GHIDRA_DIFF_C,        "Diaphora-ng:GhidraDecDiffPseudo-code",   "GhidraDec diff pseudo-code",                      nullptr },
+  { CMD_GHIDRA_DIFF_C_PATCH,  "Diaphora-ng:GhidraDecPseudo-codePatch",  "GhidraDec pseudo-code patch",                     nullptr },
+  { CMD_CLAUDE_ORIENTATION,   "Diaphora-ng:ClaudeOrientation",          "Set the new version for Claude/Antigravity/GhidraDec...", nullptr },
   { CMD_SEPARATOR,            nullptr,                        nullptr,                                 nullptr },
   { CMD_IMPORT_SELECTED,     "Diaphora-ng:ImportSelected",      "Import selected",                       "Ctrl+Alt+i" },
   { CMD_IMPORT_SELECTED_AUTO, "Diaphora-ng:ImportSelectedSub",   "Import selected sub_*",                 nullptr },
@@ -1888,15 +1916,27 @@ static void run_command(results_chooser_t *ch, int cmd, const sizevec_t &selecti
         break;
       case CMD_CLAUDE_DIFF_C:
         if ( have_item )
-          show_claude_pseudo_diff(bd, item, true, false);
+          show_claude_pseudo_diff(bd, item, true, false, false);
         break;
       case CMD_CLAUDE_DIFF_C_PATCH:
         if ( have_item )
-          show_claude_pseudo_diff(bd, item, false, false);
+          show_claude_pseudo_diff(bd, item, false, false, false);
         break;
       case CMD_CLAUDE_REGENERATE:
         if ( have_item )
-          show_claude_pseudo_diff(bd, item, true, true);
+          show_claude_pseudo_diff(bd, item, true, true, false);
+        break;
+      case CMD_AGY_DIFF_C:
+        if ( have_item )
+          show_claude_pseudo_diff(bd, item, true, false, true);
+        break;
+      case CMD_AGY_DIFF_C_PATCH:
+        if ( have_item )
+          show_claude_pseudo_diff(bd, item, false, false, true);
+        break;
+      case CMD_AGY_REGENERATE:
+        if ( have_item )
+          show_claude_pseudo_diff(bd, item, true, true, true);
         break;
       case CMD_GHIDRA_DIFF_C:
         if ( have_item )

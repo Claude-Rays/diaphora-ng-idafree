@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Diaphora-ng - link to the C API of Claude-Rays Decompiler (clauderays-decompiler.dll)
+// Diaphora-ng - link to the C API of Claude-Rays / Agy-Rays Decompiler
 #include "clauderays_link.hpp"
 
 #define WIN32_LEAN_AND_MEAN
@@ -28,22 +28,23 @@ typedef int (*api_version_fn_t)(void);
 typedef char *(*diff_functions_fn_t)(const char *request_json);
 typedef void (*free_fn_t)(char *p);
 
-int clauderays_link_version()
+static int link_version(const wchar_t *dll, const char *ver_sym)
 {
-  HMODULE h = GetModuleHandleW(L"clauderays-decompiler.dll");
+  HMODULE h = GetModuleHandleW(dll);
   if ( h == nullptr )
     return -1;
-  api_version_fn_t f = (api_version_fn_t)GetProcAddress(h, "clauderays_api_version");
+  api_version_fn_t f = (api_version_fn_t)GetProcAddress(h, ver_sym);
   return f != nullptr ? f() : 0;
 }
 
-bool clauderays_link_diff(const std::string &request_json, std::string *response_json)
+static bool link_diff(const wchar_t *dll, const char *diff_sym, const char *free_sym,
+                      const std::string &request_json, std::string *response_json)
 {
-  HMODULE h = GetModuleHandleW(L"clauderays-decompiler.dll");
+  HMODULE h = GetModuleHandleW(dll);
   if ( h == nullptr )
     return false;
-  diff_functions_fn_t diff = (diff_functions_fn_t)GetProcAddress(h, "clauderays_diff_functions");
-  free_fn_t release = (free_fn_t)GetProcAddress(h, "clauderays_free");
+  diff_functions_fn_t diff = (diff_functions_fn_t)GetProcAddress(h, diff_sym);
+  free_fn_t release = (free_fn_t)GetProcAddress(h, free_sym);
   if ( diff == nullptr || release == nullptr )
     return false;
   char *p = diff(request_json.c_str());
@@ -52,6 +53,28 @@ bool clauderays_link_diff(const std::string &request_json, std::string *response
   *response_json = p;
   release(p);
   return true;
+}
+
+int clauderays_link_version()
+{
+  return link_version(L"clauderays-decompiler.dll", "clauderays_api_version");
+}
+
+bool clauderays_link_diff(const std::string &request_json, std::string *response_json)
+{
+  return link_diff(L"clauderays-decompiler.dll", "clauderays_diff_functions", "clauderays_free",
+                   request_json, response_json);
+}
+
+int agyrays_link_version()
+{
+  return link_version(L"agyrays-decompiler.dll", "agyrays_api_version");
+}
+
+bool agyrays_link_diff(const std::string &request_json, std::string *response_json)
+{
+  return link_diff(L"agyrays-decompiler.dll", "agyrays_diff_functions", "agyrays_free",
+                   request_json, response_json);
 }
 
 } // namespace dph
